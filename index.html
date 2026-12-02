@@ -242,7 +242,7 @@
      * Anda bisa langsung mengisi URL Web App GAS di bawah ini secara permanen,
      * atau mengisinya lewat tombol "Atur URL Web App GAS" di tampilan aplikasi.
      */
-    const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxJKCibMVWS-QCXnYD-5Fr_ff784qY1zbqHTrDcoZ8p7Adq9Uaqx1xaFqcjhgan78jUHA/exec";
+    const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbx3AqewH_f0OuBzDzSH-Cw3M6jl1QDZpGEXFCdIzX3JW0wf3OxK9HNimeyrvZBI99nwIQ/exec";
 
     // State Aplikasi
     let gasApiUrl = localStorage.getItem("GAS_ABSENSI_URL") || DEFAULT_GAS_WEBAPP_URL;
@@ -689,78 +689,6 @@
       isLocked = false;
       setSubmitButtonActive(false);
       scanBadge.textContent = isScanning ? "Kamera Aktif" : "Menunggu Izin";
-    }
-
-    /**
-     * Menyimpan absensi ke Google Spreadsheet ('hasil absen')
-     */
-    function submitAbsensi(isFromQr) {
-      if (!isDataReady || isSubmitting) return;
-      isSubmitting = true;
-
-      btnSubmit.disabled = true;
-      btnSubmit.textContent = "Menyimpan Absensi...";
-      showStatus("Menyimpan kehadiran <b>" + fieldNama.value + "</b>...", "loading");
-
-      const payload = {
-        namaLengkap: fieldNama.value,
-        isFromQr: Boolean(isFromQr)
-      };
-
-      if (!isAppsScriptEnv()) {
-        setTimeout(() => {
-          isSubmitting = false;
-          btnSubmit.textContent = "Simpan Absensi";
-
-          const waktu = new Date().toLocaleTimeString("id-ID", {
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit"
-          });
-          daftarHasilAbsen.unshift({
-            waktu: waktu,
-            namaLengkap: payload.namaLengkap,
-            alamat: fieldAlamat.value,
-            jabatan: fieldJabatan.value,
-            metode: isFromQr ? "Scan QR" : "Pilih Manual"
-          });
-          renderLogAbsensi();
-
-          const namaTersimpan = payload.namaLengkap;
-          resetForm();
-          showStatus("Absensi Sukses! Kehadiran <b>" + namaTersimpan + "</b> berhasil disimpan (Mode Pratinjau).", "success");
-          setTimeout(hideStatus, 3500);
-        }, 300);
-        return;
-      }
-
-      google.script.run
-        .withSuccessHandler(function(res) {
-          isSubmitting = false;
-          btnSubmit.textContent = "Simpan Absensi";
-
-          if (res.status === "success") {
-            if (res.logs) {
-              daftarHasilAbsen = res.logs;
-              renderLogAbsensi();
-            }
-            resetForm();
-            showStatus(res.message, "success");
-            setTimeout(hideStatus, 3500);
-          } else {
-            isLocked = false;
-            setSubmitButtonActive(true);
-            showStatus(res.message, "error");
-          }
-        })
-        .withFailureHandler(function(err) {
-          isSubmitting = false;
-          isLocked = false;
-          btnSubmit.textContent = "Simpan Absensi";
-          setSubmitButtonActive(true);
-          showStatus("Gagal terhubung ke server: " + err.message, "error");
-        })
-        .simpanAbsensi(payload);
     }
 
     /**
