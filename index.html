@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Absensi Online QR & Barcode</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #reader video {
+      width: 100% !important;
+      height: auto !important;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+
+    #reader__scan_region {
+      background: transparent !important;
+    }
+  </style>
+</head>
+<body class="bg-emerald-50 min-h-screen flex justify-center text-slate-800">
+
+  <!-- Kontainer Utama Proporsi Mobile Portrait -->
+  <div class="w-full max-w-[440px] min-h-screen bg-gradient-to-b from-emerald-50 via-white to-emerald-50/60 shadow-2xl shadow-emerald-950/15 flex flex-col relative pb-8">
+
+    <!-- Header Elegan Hijau -->
+    <header class="bg-gradient-to-br from-emerald-950 via-emerald-800 to-emerald-700 text-white pt-6 pb-9 px-5 rounded-b-[28px] shadow-lg shadow-emerald-900/20 text-center relative overflow-hidden">
+      <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-emerald-500/20 blur-xl pointer-events-none"></div>
+      <div class="absolute -left-6 -bottom-6 w-24 h-24 rounded-full bg-teal-400/20 blur-xl pointer-events-none"></div>
+
+      <span class="inline-block px-3 py-0.5 rounded-full bg-emerald-900/60 border border-emerald-400/30 text-emerald-200 text-[11px] font-semibold tracking-wider uppercase mb-1.5">
+        Sistem Kehadiran Digital
+      </span>
+      <h1 class="text-xl font-bold tracking-tight">Absensi Online QR & Barcode</h1>
+      <p class="text-xs text-emerald-100/90 mt-1">Pindai QR atau pilih nama peserta secara langsung</p>
+
+      <!-- Tombol Pengaturan URL Backend GAS -->
+      <button type="button" onclick="bukaModalApi()" aria-label="Pengaturan URL GAS"
+        class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-[11px] font-semibold text-emerald-50 transition cursor-pointer">
+        <span id="api-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+        <span id="api-label">Atur URL Web App GAS</span>
+      </button>
+    </header>
+
+    <!-- Area Konten Utama -->
+    <main class="px-4 -mt-5 flex flex-col gap-4 flex-1 z-10">
+
+      <!-- 1. KOLOM PEMBACA BARCODE / QR CODE -->
+      <section class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-md shadow-emerald-950/5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-700 text-white text-xs font-bold flex items-center justify-center">1</span>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-900">Pembaca Barcode / QR</h2>
+          </div>
+          <span id="scan-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+            Menunggu Izin
+          </span>
+        </div>
+
+        <!-- Kotak Viewport Kamera -->
+        <div class="relative w-full min-h-[230px] rounded-2xl overflow-hidden bg-emerald-950 border-2 border-emerald-200 flex items-center justify-center">
+          <div id="reader" class="w-full"></div>
+
+          <!-- Overlay Aktivasi Kamera -->
+          <div id="cam-overlay" class="absolute inset-0 bg-gradient-to-br from-emerald-950/95 to-emerald-800/95 flex flex-col items-center justify-center text-center p-5 z-10">
+            <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mb-3 text-emerald-200">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+              </svg>
+            </div>
+            <p id="cam-overlay-text" class="text-xs text-emerald-100 leading-relaxed mb-3.5 max-w-[260px]">
+              Ketuk tombol di bawah untuk meminta izin kamera HP & mulai memindai QR Code.
+            </p>
+            <button type="button" id="btn-start-cam" onclick="requestAndStartCamera()"
+              class="bg-white text-emerald-900 hover:bg-emerald-50 active:scale-95 transition font-bold text-xs px-5 py-3 rounded-xl shadow-lg cursor-pointer">
+              Izinkan & Nyalakan Kamera
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kotak Pesan Notifikasi -->
+      <div id="status-banner" class="hidden rounded-xl p-3 text-xs font-medium leading-relaxed transition-all"></div>
+
+      <!-- 2. KOLOM DATA PESERTA -->
+      <section id="form-section" class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-md shadow-emerald-950/5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-700 text-white text-xs font-bold flex items-center justify-center">2</span>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-900">Data Peserta</h2>
+          </div>
+          <span id="db-status" class="text-[11px] font-medium text-emerald-700">Memuat data...</span>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Nama Lengkap -->
+          <div class="relative">
+            <label for="field-nama" class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap</label>
+            <div class="relative">
+              <input type="text" id="field-nama" readonly onclick="toggleNamaDropdown()" placeholder="Klik untuk pilih nama atau scan QR..."
+                class="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 placeholder:font-normal placeholder:text-slate-400 cursor-pointer transition-colors focus:outline-none focus:border-emerald-500">
+              <button type="button" onclick="toggleNamaDropdown()" aria-label="Pilih Nama"
+                class="absolute inset-y-0 right-0 px-3 flex items-center text-emerald-700 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Dropdown Pilihan Nama Peserta -->
+            <div id="nama-dropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-emerald-200 rounded-xl shadow-xl shadow-emerald-950/15 z-30 overflow-hidden">
+              <div class="p-2 border-b border-emerald-100 bg-emerald-50/60">
+                <input type="text" id="search-nama" oninput="filterDaftarNama()" placeholder="Ketik untuk mencari nama..."
+                  class="w-full px-3 py-1.5 text-xs rounded-lg border border-emerald-200 bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500">
+              </div>
+              <div id="nama-list" class="max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+            </div>
+          </div>
+
+          <!-- Alamat -->
+          <div>
+            <label for="field-alamat" class="block text-xs font-semibold text-slate-600 mb-1">Alamat</label>
+            <input type="text" id="field-alamat" readonly placeholder="-"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 placeholder:font-normal placeholder:text-slate-400 transition-colors focus:outline-none">
+          </div>
+
+          <!-- Jabatan / Delegasi -->
+          <div>
+            <label for="field-jabatan" class="block text-xs font-semibold text-slate-600 mb-1">Jabatan / Delegasi</label>
+            <input type="text" id="field-jabatan" readonly placeholder="-"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 placeholder:font-normal placeholder:text-slate-400 transition-colors focus:outline-none">
+          </div>
+        </div>
+      </section>
+
+      <!-- Tombol Simpan Absensi -->
+      <div class="pt-1">
+        <button type="button" id="btn-submit" onclick="submitAbsensi(false)" disabled
+          class="w-full py-3.5 px-4 rounded-xl bg-slate-300 text-slate-500 font-bold text-sm cursor-not-allowed transition">
+          Simpan Absensi
+        </button>
+      </div>
+
+      <!-- 3. RINGKASAN JUMLAH HADIR & TOMBOL LIHAT HALAMAN 2 -->
+      <section class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-md shadow-emerald-950/5 mt-1">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center shrink-0">3</span>
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-900">Hasil Absensi</h2>
+              <p class="text-[11px] text-slate-500">Data tercatat di sheet hasil absen</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="total-hadir" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+              0 Hadir
+            </span>
+            <button type="button" onclick="bukaHalamanLog()"
+              class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white text-xs font-bold shadow-sm transition flex items-center gap-1 cursor-pointer">
+              <span>Lihat</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- HALAMAN 2: PREVIEW LOG SHEET 'hasil absen' -->
+    <div id="page-log" class="hidden fixed inset-0 z-50 bg-emerald-50 flex justify-center">
+      <div class="w-full max-w-[440px] min-h-screen bg-gradient-to-b from-emerald-50 via-white to-emerald-50/60 shadow-2xl flex flex-col">
+        <header class="bg-gradient-to-br from-emerald-950 via-emerald-800 to-emerald-700 text-white pt-5 pb-6 px-4 rounded-b-[24px] shadow-md flex items-center justify-between gap-3">
+          <button type="button" onclick="tutupHalamanLog()"
+            class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            <span>Kembali</span>
+          </button>
+
+          <div class="text-center flex-1">
+            <h2 class="text-sm font-bold tracking-tight">Log Sheet: hasil absen</h2>
+            <p class="text-[11px] text-emerald-200">Halaman 2 • Daftar Kehadiran</p>
+          </div>
+
+          <span id="total-hadir-page2" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-900/80 border border-emerald-400/30 text-emerald-100 shrink-0">
+            0 Hadir
+          </span>
+        </header>
+
+        <div class="p-4 flex-1 overflow-y-auto">
+          <div id="log-container" class="space-y-2.5">
+            <div class="bg-white rounded-2xl border border-emerald-100 p-8 text-center">
+              <p class="text-xs font-medium text-slate-400">Belum ada peserta yang melakukan absensi.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL PENGATURAN URL BACKEND GOOGLE APPS SCRIPT -->
+    <div id="modal-api" class="hidden fixed inset-0 z-50 bg-emerald-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="w-full max-w-[400px] bg-white rounded-2xl p-5 border border-emerald-100 shadow-2xl">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-bold text-emerald-950">Koneksi Backend Google Apps Script</h3>
+          <button type="button" onclick="tutupModalApi()" class="text-slate-400 hover:text-slate-600 text-lg font-bold px-1 cursor-pointer">&times;</button>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed mb-3">
+          Tempelkan <b>URL Aplikasi Web (Web App)</b> dari Google Apps Script Anda (berakhiran <code class="bg-emerald-50 text-emerald-800 px-1 rounded">/exec</code>):
+        </p>
+        <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-emerald-600 mb-3">
+        <div class="flex gap-2">
+          <button type="button" onclick="tutupModalApi()"
+            class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 cursor-pointer">
+            Batal
+          </button>
+          <button type="button" onclick="simpanGasUrl()"
+            class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-md cursor-pointer">
+            Simpan & Hubungkan
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * KONFIGURASI BACKEND GOOGLE APPS SCRIPT (GAS)
+     * Anda bisa langsung mengisi URL Web App GAS di bawah ini secara permanen,
+     * atau mengisinya lewat tombol "Atur URL Web App GAS" di tampilan aplikasi.
+     */
+    const DEFAULT_GAS_WEBAPP_URL = "";
+
+    // State Aplikasi
+    let gasApiUrl = localStorage.getItem("GAS_ABSENSI_URL") || DEFAULT_GAS_WEBAPP_URL;
+    let databaseSheetData = [];
+    let daftarHasilAbsen = [];
+    let html5QrCode = null;
+    let isScanning = false;
+    let isLocked = false;
+    let isDataReady = false;
+    let isSubmitting = false;
+
+    // Elemen DOM
+    const statusBanner = document.getElementById("status-banner");
+    const scanBadge = document.getElementById("scan-badge");
+    const dbStatus = document.getElementById("db-status");
+    const camOverlay = document.getElementById("cam-overlay");
+    const camOverlayText = document.getElementById("cam-overlay-text");
+    const btnStartCam = document.getElementById("btn-start-cam");
+    const apiDot = document.getElementById("api-dot");
+    const apiLabel = document.getElementById("api-label");
+
+    const fieldNama = document.getElementById("field-nama");
+    const fieldAlamat = document.getElementById("field-alamat");
+    const fieldJabatan = document.getElementById("field-jabatan");
+    const btnSubmit = document.getElementById("btn-submit");
+    const namaDropdown = document.getElementById("nama-dropdown");
+    const searchNamaInput = document.getElementById("search-nama");
+    const namaListContainer = document.getElementById("nama-list");
+
+    /**
+     * Data contoh lokal jika URL GAS belum dihubungkan
+     */
+    const FALLBACK_PESERTA_DATA = [
+      {
+        namaLengkap: "Budi Santoso",
+        alamat: "Jl. Merdeka No. 10, Jember",
+        jabatan: "Ketua Panitia / Delegasi Pusat"
+      },
+      {
+        namaLengkap: "Siti Aminah, S.Pd",
+        alamat: "Perum Griya Mangli Indah B-12",
+        jabatan: "Sekretaris / Delegasi Wilayah Timur"
+      },
+      {
+        namaLengkap: "Ahmad Fauzi",
+        alamat: "Jl. Kalimantan No. 45, Sumbersari",
+        jabatan: "Koordinator Lapangan"
+      }
+    ];
+
+    /**
+     * Inisialisasi saat halaman dibuka
+     */
+    window.addEventListener("DOMContentLoaded", function() {
+      updateApiIndicator();
+      loadDataFromGasApi();
+      checkInitialCameraPermission();
+    });
+
+    function updateApiIndicator() {
+      if (gasApiUrl && gasApiUrl.startsWith("https://script.google.com/")) {
+        apiDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+        apiLabel.textContent = "Terhubung ke Spreadsheet";
+      } else {
+        apiDot.className = "w-2 h-2 rounded-full bg-amber-300";
+        apiLabel.textContent = "Mode Demo (Atur URL GAS)";
+      }
+    }
+
+    function bukaModalApi() {
+      document.getElementById("input-gas-url").value = gasApiUrl;
+      document.getElementById("modal-api").classList.remove("hidden");
+    }
+
+    function tutupModalApi() {
+      document.getElementById("modal-api").classList.add("hidden");
+    }
+
+    function simpanGasUrl() {
+      const val = document.getElementById("input-gas-url").value.trim();
+      if (val && !val.startsWith("https://script.google.com/")) {
+        showStatus("URL tidak valid. Pastikan URL diawali dengan <b>https://script.google.com/</b>", "error");
+        tutupModalApi();
+        return;
+      }
+      gasApiUrl = val;
+      localStorage.setItem("GAS_ABSENSI_URL", val);
+      updateApiIndicator();
+      tutupModalApi();
+      loadDataFromGasApi();
+    }
+
+    /**
+     * Mengambil data peserta ('data') dan log ('hasil absen') dari Backend GAS via GET fetch()
+     */
+    async function loadDataFromGasApi() {
+      if (!gasApiUrl) {
+        databaseSheetData = [...FALLBACK_PESERTA_DATA];
+        daftarHasilAbsen = [];
+        if (dbStatus) dbStatus.textContent = databaseSheetData.length + " Peserta (Demo)";
+        renderLogAbsensi();
+        return;
+      }
+
+      if (dbStatus) dbStatus.textContent = "Menyinkronkan...";
+      try {
+        const response = await fetch(gasApiUrl, {
+          method: "GET",
+          redirect: "follow"
+        });
+        const res = await response.json();
+
+        if (res.status === "success") {
+          databaseSheetData = res.peserta || [];
+          daftarHasilAbsen = res.logs || [];
+          if (dbStatus) dbStatus.textContent = databaseSheetData.length + " Peserta";
+          renderLogAbsensi();
+        } else {
+          if (dbStatus) dbStatus.textContent = "Gagal memuat";
+          showStatus("Error dari GAS: " + res.message, "error");
+        }
+      } catch (err) {
+        if (dbStatus) dbStatus.textContent = "Koneksi terputus";
+        showStatus("Gagal mengambil data dari Google Apps Script. Pastikan deployment GAS diatur ke <b>Siapa saja (Anyone)</b>.", "error");
+      }
+    }
+
+    function setSubmitButtonActive(active) {
+      if (!btnSubmit) return;
+      btnSubmit.disabled = !active;
+      if (active) {
+        btnSubmit.className = "w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-800 to-emerald-600 text-white font-bold text-sm shadow-lg shadow-emerald-700/30 hover:from-emerald-900 hover:to-emerald-700 active:scale-95 transition cursor-pointer";
+      } else {
+        btnSubmit.className = "w-full py-3.5 px-4 rounded-xl bg-slate-300 text-slate-500 font-bold text-sm cursor-not-allowed transition";
+      }
+    }
+
+    function toggleNamaDropdown() {
+      const isHidden = namaDropdown.classList.contains("hidden");
+      if (isHidden) {
+        searchNamaInput.value = "";
+        renderDaftarNama(databaseSheetData);
+        namaDropdown.classList.remove("hidden");
+        setTimeout(() => searchNamaInput.focus(), 50);
+      } else {
+        namaDropdown.classList.add("hidden");
+      }
+    }
+
+    /**
+     * Menyimpan absensi ke Backend GAS via POST fetch()
+     * Menggunakan Content-Type 'text/plain;charset=utf-8' agar bebas hambatan CORS preflight
+     */
+    async function submitAbsensi(isFromQr) {
+      if (!isDataReady || isSubmitting) return;
+      isSubmitting = true;
+
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "Menyimpan Absensi...";
+      showStatus("Menyimpan kehadiran <b>" + fieldNama.value + "</b>...", "loading");
+
+      const payload = {
+        namaLengkap: fieldNama.value,
+        isFromQr: Boolean(isFromQr)
+      };
+
+      // Jika URL GAS belum diatur, jalankan penyimpanan simulasi lokal
+      if (!gasApiUrl) {
+        setTimeout(() => {
+          isSubmitting = false;
+          btnSubmit.textContent = "Simpan Absensi";
+
+          const waktu = new Date().toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+          });
+          daftarHasilAbsen.unshift({
+            waktu: waktu,
+            namaLengkap: payload.namaLengkap,
+            alamat: fieldAlamat.value,
+            jabatan: fieldJabatan.value,
+            metode: isFromQr ? "Scan QR" : "Pilih Manual"
+          });
+          renderLogAbsensi();
+
+          const namaTersimpan = payload.namaLengkap;
+          resetForm();
+          showStatus("Absensi Sukses! Kehadiran <b>" + namaTersimpan + "</b> berhasil dicatat (Mode Demo).", "success");
+          setTimeout(hideStatus, 3500);
+        }, 300);
+        return;
+      }
+
+      try {
+        const response = await fetch(gasApiUrl, {
+          method: "POST",
+          redirect: "follow",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const res = await response.json();
+        isSubmitting = false;
+        btnSubmit.textContent = "Simpan Absensi";
+
+        if (res.status === "success") {
+          if (res.logs) {
+            daftarHasilAbsen = res.logs;
+            renderLogAbsensi();
+          }
+          resetForm();
+          showStatus(res.message, "success");
+          setTimeout(hideStatus, 3500);
+        } else {
+          isLocked = false;
+          setSubmitButtonActive(true);
+          showStatus(res.message, "error");
+        }
+      } catch (err) {
+        isSubmitting = false;
+        isLocked = false;
+        btnSubmit.textContent = "Simpan Absensi";
+        setSubmitButtonActive(true);
+        showStatus("Gagal mengirim data ke GAS: " + err.message, "error");
+      }
+    }
+
+    function filterDaftarNama() {
+      const q = searchNamaInput.value.trim().toLowerCase();
+      const filtered = databaseSheetData.filter(item =>
+        item.namaLengkap.toLowerCase().includes(q) ||
+        item.jabatan.toLowerCase().includes(q)
+      );
+      renderDaftarNama(filtered);
+    }
+
+    function renderDaftarNama(list) {
+      if (list.length === 0) {
+        namaListContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Nama tidak ditemukan di sheet 'data'.</p>`;
+        return;
+      }
+      namaListContainer.innerHTML = list.map(item => `
+        <button type="button" onclick="pilihNamaManual('${item.namaLengkap.replace(/'/g, "\\'")}')"
+          class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 active:bg-emerald-100 transition flex flex-col cursor-pointer">
+          <span class="text-xs font-bold text-emerald-950">${item.namaLengkap}</span>
+          <span class="text-[11px] text-slate-500 truncate">${item.jabatan}</span>
+        </button>
+      `).join("");
+    }
+
+    function pilihNamaManual(nama) {
+      namaDropdown.classList.add("hidden");
+      isLocked = false;
+      handleDecodedCode(nama, false);
+    }
+
+    document.addEventListener("click", function(e) {
+      if (!namaDropdown.contains(e.target) && e.target !== fieldNama && !e.target.closest("[aria-label='Pilih Nama']")) {
+        namaDropdown.classList.add("hidden");
+      }
+    });
+
+    /**
+     * Notifikasi Status
+     */
+    function showStatus(htmlMsg, type) {
+      statusBanner.innerHTML = htmlMsg;
+      statusBanner.className = "rounded-xl p-3 text-xs font-medium leading-relaxed block ";
+      if (type === "loading") {
+        statusBanner.classList.add("bg-emerald-50", "text-emerald-900", "border", "border-emerald-300", "text-center");
+      } else if (type === "error") {
+        statusBanner.classList.add("bg-red-50", "text-red-800", "border", "border-red-200");
+      } else if (type === "success") {
+        statusBanner.classList.add("bg-emerald-700", "text-white", "text-center", "shadow-md");
+      }
+    }
+
+    function hideStatus() {
+      statusBanner.className = "hidden";
+      statusBanner.innerHTML = "";
+    }
+
+    function isInAppBrowser() {
+      const ua = navigator.userAgent || navigator.vendor || "";
+      return /FBAN|FBAV|Instagram|WhatsApp|Line|Telegram/i.test(ua);
+    }
+
+    /**
+     * Cek apakah izin kamera sudah diberikan sebelumnya
+     */
+    async function checkInitialCameraPermission() {
+      if (isInAppBrowser()) {
+        showStatus(
+          "Link dibuka dari browser aplikasi (WhatsApp/IG). Ketuk <b>titik tiga (⋮)</b> di pojok kanan atas lalu pilih <b>Buka di Chrome / Safari</b> agar izin kamera muncul.",
+          "error"
+        );
+        return;
+      }
+
+      if (navigator.permissions && navigator.permissions.query) {
+        try {
+          const perm = await navigator.permissions.query({ name: "camera" });
+          if (perm.state === "granted") {
+            await startQrScanner();
+          }
+        } catch (e) {
+          // Safari iOS tidak mendukung permissions.query('camera')
+        }
+      }
+    }
+
+    /**
+     * Memicu dialog izin kamera langsung saat tombol diklik
+     */
+    async function requestAndStartCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showStatus("Browser tidak mendukung akses kamera langsung. Silakan buka di <b>Chrome / Safari</b> atau pilih nama manual di bawah.", "error");
+        return;
+      }
+
+      btnStartCam.disabled = true;
+      btnStartCam.textContent = "Meminta Izin Browser...";
+      scanBadge.textContent = "Meminta Izin...";
+      hideStatus();
+
+      try {
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment" },
+            audio: false
+          });
+        } catch (e) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        stream.getTracks().forEach(t => t.stop());
+
+        await startQrScanner();
+      } catch (err) {
+        scanBadge.textContent = "Izin Ditolak";
+        camOverlay.classList.remove("hidden");
+        camOverlayText.textContent = "Akses kamera belum diizinkan oleh browser.";
+
+        if (isInAppBrowser()) {
+          showStatus("Ketuk <b>titik tiga (⋮)</b> di pojok kanan atas lalu pilih <b>Buka di Chrome / Safari</b>.", "error");
+        } else {
+          showStatus(
+            "Izin kamera diblokir (" + err.name + "). Ketuk ikon <b>Gembok / Pengaturan</b> di sebelah alamat URL atas → <b>Izin → Kamera → Izinkan</b>, lalu muat ulang halaman.",
+            "error"
+          );
+        }
+      } finally {
+        btnStartCam.disabled = false;
+        btnStartCam.textContent = "Izinkan & Nyalakan Kamera";
+      }
+    }
+
+    async function startQrScanner() {
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader");
+      }
+
+      if (isScanning) {
+        try {
+          await html5QrCode.stop();
+          isScanning = false;
+        } catch (e) {}
+      }
+
+      await html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 200, height: 200 } },
+        (decodedText) => handleDecodedCode(decodedText, true),
+        () => {}
+      );
+
+      isScanning = true;
+      camOverlay.classList.add("hidden");
+      scanBadge.textContent = "Kamera Aktif";
+    }
+
+    /**
+     * Mencocokkan hasil baca QR atau pilihan manual dengan data sheet 'data'
+     */
+    function handleDecodedCode(decodedText, isFromQr) {
+      if (isLocked || isSubmitting) return;
+      isLocked = true;
+
+      const keyword = decodedText.trim().toLowerCase();
+      const peserta = databaseSheetData.find(
+        item => item.namaLengkap.toLowerCase() === keyword
+      );
+
+      if (peserta) {
+        hideStatus();
+        scanBadge.textContent = "Data Terbaca";
+
+        fieldNama.value = peserta.namaLengkap;
+        fieldAlamat.value = peserta.alamat;
+        fieldJabatan.value = peserta.jabatan;
+
+        [fieldNama, fieldAlamat, fieldJabatan].forEach(el => {
+          el.classList.remove("bg-slate-50", "border-slate-200");
+          el.classList.add("bg-emerald-50", "border-emerald-400", "text-emerald-950");
+        });
+
+        isDataReady = true;
+        setSubmitButtonActive(true);
+
+        if (isFromQr) {
+          // Otomatis simpan ke Google Spreadsheet jika berasal dari scan QR Code
+          submitAbsensi(true);
+        } else {
+          document.getElementById("form-section").scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+          });
+        }
+      } else {
+        scanBadge.textContent = "Tidak Terdaftar";
+        showStatus("Nama <b>'" + decodedText + "'</b> tidak ditemukan di sheet <b>data</b>.", "error");
+        setTimeout(() => {
+          isLocked = false;
+          scanBadge.textContent = isScanning ? "Kamera Aktif" : "Menunggu Izin";
+        }, 2200);
+      }
+    }
+
+    function resetForm() {
+      fieldNama.value = "";
+      fieldAlamat.value = "";
+      fieldJabatan.value = "";
+
+      [fieldNama, fieldAlamat, fieldJabatan].forEach(el => {
+        el.classList.remove("bg-emerald-50", "border-emerald-400", "text-emerald-950");
+        el.classList.add("bg-slate-50", "border-slate-200");
+      });
+
+      namaDropdown.classList.add("hidden");
+      isDataReady = false;
+      isLocked = false;
+      setSubmitButtonActive(false);
+      scanBadge.textContent = isScanning ? "Kamera Aktif" : "Menunggu Izin";
+    }
+
+    /**
+     * Menyimpan absensi ke Google Spreadsheet ('hasil absen')
+     */
+    function submitAbsensi(isFromQr) {
+      if (!isDataReady || isSubmitting) return;
+      isSubmitting = true;
+
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "Menyimpan Absensi...";
+      showStatus("Menyimpan kehadiran <b>" + fieldNama.value + "</b>...", "loading");
+
+      const payload = {
+        namaLengkap: fieldNama.value,
+        isFromQr: Boolean(isFromQr)
+      };
+
+      if (!isAppsScriptEnv()) {
+        setTimeout(() => {
+          isSubmitting = false;
+          btnSubmit.textContent = "Simpan Absensi";
+
+          const waktu = new Date().toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+          });
+          daftarHasilAbsen.unshift({
+            waktu: waktu,
+            namaLengkap: payload.namaLengkap,
+            alamat: fieldAlamat.value,
+            jabatan: fieldJabatan.value,
+            metode: isFromQr ? "Scan QR" : "Pilih Manual"
+          });
+          renderLogAbsensi();
+
+          const namaTersimpan = payload.namaLengkap;
+          resetForm();
+          showStatus("Absensi Sukses! Kehadiran <b>" + namaTersimpan + "</b> berhasil disimpan (Mode Pratinjau).", "success");
+          setTimeout(hideStatus, 3500);
+        }, 300);
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          isSubmitting = false;
+          btnSubmit.textContent = "Simpan Absensi";
+
+          if (res.status === "success") {
+            if (res.logs) {
+              daftarHasilAbsen = res.logs;
+              renderLogAbsensi();
+            }
+            resetForm();
+            showStatus(res.message, "success");
+            setTimeout(hideStatus, 3500);
+          } else {
+            isLocked = false;
+            setSubmitButtonActive(true);
+            showStatus(res.message, "error");
+          }
+        })
+        .withFailureHandler(function(err) {
+          isSubmitting = false;
+          isLocked = false;
+          btnSubmit.textContent = "Simpan Absensi";
+          setSubmitButtonActive(true);
+          showStatus("Gagal terhubung ke server: " + err.message, "error");
+        })
+        .simpanAbsensi(payload);
+    }
+
+    /**
+     * Navigasi ke Halaman 2 (Preview Log Sheet: hasil absen)
+     */
+    function bukaHalamanLog() {
+      renderLogAbsensi();
+      document.getElementById("page-log").classList.remove("hidden");
+    }
+
+    function tutupHalamanLog() {
+      document.getElementById("page-log").classList.add("hidden");
+    }
+
+    function renderLogAbsensi() {
+      const container = document.getElementById("log-container");
+      const totalBadge = document.getElementById("total-hadir");
+      const totalBadgePage2 = document.getElementById("total-hadir-page2");
+      const labelJumlah = daftarHasilAbsen.length + " Hadir";
+
+      totalBadge.textContent = labelJumlah;
+      if (totalBadgePage2) totalBadgePage2.textContent = labelJumlah;
+
+      if (daftarHasilAbsen.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-emerald-100 p-8 text-center">
+            <p class="text-xs font-medium text-slate-400">Belum ada peserta yang melakukan absensi.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = daftarHasilAbsen.map(item => `
+        <div class="p-3.5 rounded-2xl bg-white border border-emerald-200 shadow-sm flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-700 text-white">${item.waktu}</span>
+              <p class="text-xs font-bold text-emerald-950 truncate">${item.namaLengkap}</p>
+            </div>
+            <p class="text-[11px] text-slate-600 truncate mt-1">${item.alamat}</p>
+            <p class="text-[11px] font-medium text-emerald-800 truncate">${item.jabatan}</p>
+          </div>
+          <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 shrink-0">
+            ✓ Hadir
+          </span>
+        </div>
+      `).join("");
+    }
+  </script>
+</body>
+</html>
